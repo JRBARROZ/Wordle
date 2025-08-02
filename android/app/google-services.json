@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "992104112611",
+    "project_id": "wordle-98ccc",
+    "storage_bucket": "wordle-98ccc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:992104112611:android:1e4b9182d8efb7df6dc0d6",
+        "android_client_info": {
+          "package_name": "com.wordlesquadtupengo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "992104112611-a57g6219dahsq2upjtpcg7g6mp0rleu0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.wordlesquadtupengo",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "992104112611-38csbcbe3cj0bet9urgqf6jl3uo1n31h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCXIDS5Ynr98rrZNkMX2jv46tx8OQ7MI4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "992104112611-38csbcbe3cj0bet9urgqf6jl3uo1n31h.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
