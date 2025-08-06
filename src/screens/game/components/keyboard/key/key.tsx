@@ -1,21 +1,29 @@
 import React from 'react';
 import { Dimensions, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { IKeyProps } from '../keyboard.types';
+import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 const { width } = Dimensions.get('window');
 
 const keySize = (width * 0.9) / 10 - 8;
 
-function Key({ children, onKeyPress, isSpecialKey }: IKeyProps) {
+function Key({ children, onKeyPress, isSpecialKey, customColor }: IKeyProps) {
+
+  const color = customColor && customColor(children)
+
   return (
     <TouchableOpacity
       activeOpacity={0.5}
       onPress={() => onKeyPress(children)}
       hitSlop={10}
-      style={[$styles.container, isSpecialKey && $styles.specialText]}
+      style={[$styles.container, isSpecialKey && $styles.specialText, {
+        backgroundColor: color ? $styles[color]?.backgroundColor : '#CFD1D6'
+      }]}
     >
-      <Text style={[$styles.text]}>{children}</Text>
-    </TouchableOpacity>
+      <Text style={[$styles.text, {
+        color: color ? $styles[color]?.color : 'black',
+      }]}>{children}</Text>
+    </TouchableOpacity >
   );
 }
 
@@ -37,15 +45,15 @@ const $styles = StyleSheet.create({
     width: keySize * 2,
   },
   wrong: {
-    backgroundColor: '#696D6F',
+    backgroundColor: '#333334',
     color: 'white',
   },
   absent: {
-    backgroundColor: '#ffeb67ff',
+    backgroundColor: '#AC953E',
     color: 'white',
   },
   correct: {
-    backgroundColor: '#54c73fff',
+    backgroundColor: '#4A8249',
     color: 'white',
   },
 });

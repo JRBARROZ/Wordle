@@ -7,6 +7,8 @@ function KeyBoardView({
   onKeyPress,
   keyboardKeysRows,
   isSpecialKey,
+  addKeyCustomColor
+
 }: IKeyboardViewProps) {
   const renderRow = (row: string[], rowKey: number): ReactElement => {
     return (
@@ -16,11 +18,13 @@ function KeyBoardView({
             key={key}
             onKeyPress={onKeyPress}
             isSpecialKey={isSpecialKey(key)}
+            customColor={addKeyCustomColor}
           >
             {key}
           </Key>
-        ))}
-      </View>
+        ))
+        }
+      </View >
     );
   };
 

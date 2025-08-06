@@ -4,15 +4,15 @@ import {
   StyleSheet,
   Text,
   TextStyle,
-  View,
   ViewStyle,
 } from 'react-native';
-import { ITileProps } from '../../game.types';
+import { ITileProps, TilesListState } from '../../game.types';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { runOnJS } from 'react-native-worklets';
 
 const tileWidth = (Dimensions.get('screen').width * 0.8) / 5;
 
-type TileStyle = Record<
-  ITileProps['state'],
+type TileStyle = Record<TilesListState,
   { text: TextStyle; view: ViewStyle }
 >;
 
@@ -47,16 +47,36 @@ function Tile({ children, state }: ITileProps) {
     },
   };
 
+  const size = useSharedValue(1)
+
+  const newValueAnimation = useAnimatedStyle(() => ({
+    transform: [{
+      scale: size.value
+    }],
+  }));
+
+  React.useEffect(() => {
+    if (children) {
+      size.value = withSequence(withTiming(1.1, {
+        duration: 100
+      }), withTiming(1, {
+        duration: 100
+      }))
+    }
+  }, [children])
+
   return (
-    <View
-      style={[$styles.container, tileStyle[state] && tileStyle[state].view]}
+    <Animated.View
+      style={[$styles.container, state && tileStyle[state] && tileStyle[state].view, {
+        borderWidth: children ? 3 : 2,
+      }, newValueAnimation]}
     >
-      <Text
-        style={[$styles.tileText, tileStyle[state] && tileStyle[state].text]}
+      <Animated.Text
+        style={[$styles.tileText, state && tileStyle[state] && tileStyle[state].text]}
       >
         {children}
-      </Text>
-    </View>
+      </Animated.Text>
+    </Animated.View>
   );
 }
 

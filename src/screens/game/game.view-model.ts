@@ -1,20 +1,60 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TilesList } from './game.types';
+import { useQuery } from '@tanstack/react-query'
+import { gameKeys } from './game.queries';
+import { GameModelSingleTon } from './game.model';
+import { useStore } from 'zustand';
+import { gameStore } from './game.store';
 
 const MAX_ALLOWED_KEY_PRESS = 5;
+
+type GameState = {
+  win: boolean;
+  lost: boolean;
+  animationConfig: {
+    rowToAnimate: number | null;
+    animationType: "FLIP" | "VIBRATE" | null
+  }
+}
+
+export const getRow = (position: number) => {
+  return Math.ceil(position / 5)
+}
 
 function useGameViewModel() {
   const [keyPressed, setKeyPressed] = useState<string | null>(null);
   const [tilesList, setTilesList] = useState<TilesList[]>([]);
-  const [solution, setSolution] = useState<string>('BANJO');
-  const [gameFinished, setGameFinished] = useState({
+  const [solution, setSolution] = useState<string>('');
+
+  const {
+    setRowToAnimate,
+    resetAnimation,
+  } = useStore(gameStore)
+
+  const [gameState, setGameState] = useState<GameState>({
     win: false,
     lost: false,
+    animationConfig: {
+      rowToAnimate: null,
+      animationType: null
+    }
   });
 
   const isFirstRender = useRef<boolean>(true);
 
   const keyBoardPressesQuantity = useRef<number>(0);
+
+  const solutionQuery = useQuery({
+    queryKey: [gameKeys.word],
+    queryFn: () => GameModelSingleTon.getTodayWordleWordObject(),
+    staleTime: 1000 * 60 * 60 * 18 // 18 hours
+  })
+
+  useEffect(() => {
+    if (solutionQuery.data) {
+      setSolution(solutionQuery.data.solution.toUpperCase())
+    }
+  }, [solutionQuery.data])
 
   const initialTiles: TilesList[] = useMemo(() => {
     const tiles = [];
@@ -28,13 +68,43 @@ function useGameViewModel() {
   }, []);
 
   const validateTiles = useCallback(() => {
+    let lastIndexFilled = 0
     const listAnswered = tilesList.filter(tile => tile.value).slice(-5);
     const resolvedTiles = tilesList.filter(tile => tile.state !== null).length;
+
+    const listAnsweredWithoutState = tilesList.filter((tile, index) => {
+      if (tile.state === null && tile.value) {
+        lastIndexFilled = index
+        return tile
+      }
+    }).slice(-5)
+
+    if (listAnsweredWithoutState.length < 5) {
+
+      const rowToAnimate = getRow(lastIndexFilled + 1)
+
+      setRowToAnimate({
+        rowNumber: rowToAnimate,
+        type: "VIBRATE"
+      })
+
+      return
+    }
+
+    const isWordOnWordList = true
+
+    if (!isWordOnWordList) {
+      //TODO: CTA not in word list
+      return
+    }
 
     setTilesList(currentTileList => {
       let newTileList = [...currentTileList];
 
+      const indexesToAnimate: number[] = []
+
       newTileList = newTileList.map((tile, index) => {
+
         const quantityOfLettersOnSolutionEqualToCurrentLetter = solution
           .split('')
           .filter(value => value === tile.value).length;
@@ -43,6 +113,7 @@ function useGameViewModel() {
           listAnswered.filter(
             curr => curr.value === tile.value && curr.state !== null,
           ).length;
+
 
         const doesLetterBePartOfSolution = solution.includes(tile.value);
 
@@ -60,18 +131,19 @@ function useGameViewModel() {
 
           if (
             quantityOfLettersEqualToCurrentLetterAlreadyMarked >=
-              quantityOfLettersOnSolutionEqualToCurrentLetter ||
+            quantityOfLettersOnSolutionEqualToCurrentLetter ||
             !doesLetterBePartOfSolution
           ) {
             tile.state = 'WRONG';
           }
+
+          indexesToAnimate.push(index)
         }
 
         return tile;
       });
 
       keyBoardPressesQuantity.current = 0;
-
       return newTileList;
     });
   }, [solution, tilesList]);
@@ -129,16 +201,9 @@ function useGameViewModel() {
       return;
     }
 
-    const isMaxAllowedKeyPressReached =
-      keyBoardPressesQuantity.current === MAX_ALLOWED_KEY_PRESS;
-
-    if (!gameFinished.lost && !gameFinished.win) {
+    if (!gameState.lost && !gameState.win) {
       if (keyPressed === 'ENTER') {
-        if (isMaxAllowedKeyPressReached) {
-          validateTiles();
-        } else {
-          // TODO: Pop-up not enough letters.
-        }
+        validateTiles();
       } else if (keyPressed === 'BACK') {
         removeLastInputedLetter();
       } else if (keyBoardPressesQuantity.current < MAX_ALLOWED_KEY_PRESS) {
@@ -147,7 +212,7 @@ function useGameViewModel() {
     }
 
     resetKeyPressed();
-  }, [keyPressed, initialTiles, validateTiles, gameFinished]);
+  }, [keyPressed, initialTiles, validateTiles, setGameState]);
 
   useEffect(() => {
     let tilesFilled = 0;
@@ -166,9 +231,12 @@ function useGameViewModel() {
         lastTiles.length && lastTiles.every(tile => tile.state === 'CORRECT');
 
       if (allTilesCorrect) {
-        setGameFinished({
-          win: true,
-          lost: false,
+        setGameState((currGameState) => {
+          return {
+            ...currGameState,
+            win: true,
+            lost: false,
+          }
         });
         return;
       }
@@ -176,9 +244,12 @@ function useGameViewModel() {
       const lastTile = tilesList[tilesList.length - 1];
 
       if (lastTile.state && lastTile.value && !allTilesCorrect) {
-        setGameFinished({
-          win: false,
-          lost: true,
+        setGameState((currGameState) => {
+          return {
+            ...currGameState,
+            win: false,
+            lost: true,
+          }
         });
       }
     }
@@ -187,6 +258,8 @@ function useGameViewModel() {
   return {
     tilesList,
     onKeyPress,
+    gameState,
+    tiles: tilesList
   };
 }
 
